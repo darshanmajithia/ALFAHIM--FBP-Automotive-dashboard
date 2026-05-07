@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automotive Dealership Performance | CA Darshan Majithia</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; background: #F7F9FC; color: #1F2937; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed; left: 0; top: 0; width: 200px; height: 100vh;
+    background: #FFFFFF; border-right: 1px solid #E5E7EB; padding: 20px 0;
+    z-index: 100; display: flex; flex-direction: column;
+  }
+  .sidebar-brand { padding: 0 20px 20px; border-bottom: 1px solid #F0F2F5; }
+  .sidebar-brand .logo { font-size: 18px; font-weight: 700; color: #1A56DB; }
+  .sidebar-brand .sub { font-size: 11px; color: #6B7280; margin-top: 2px; }
+  .nav-section { padding: 16px 0 8px; }
+  .nav-label { padding: 0 20px 8px; font-size: 10px; font-weight: 600; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; }
+  .nav-item {
+    padding: 10px 20px; font-size: 13px; color: #4B5563; cursor: pointer;
+    display: flex; align-items: center; gap: 10px; border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: #F7F9FC; color: #1A56DB; }
+  .nav-item.active { background: #EFF4FF; color: #1A56DB; border-left-color: #1A56DB; font-weight: 600; }
+  .nav-icon { width: 16px; text-align: center; }
+  .sidebar-footer { margin-top: auto; padding: 16px 20px; border-top: 1px solid #F0F2F5; font-size: 11px; color: #6B7280; }
+  .sidebar-footer a { color: #1A56DB; text-decoration: none; }
+
+  /* TOPBAR */
+  .topbar {
+    position: fixed; top: 0; left: 200px; right: 0; height: 60px;
+    background: #FFFFFF; border-bottom: 1px solid #E5E7EB; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 20px; }
+  .page-title { font-size: 16px; font-weight: 600; color: #111827; }
+  .period-tabs { display: flex; gap: 4px; background: #F3F4F6; padding: 4px; border-radius: 8px; }
+  .period-tab {
+    padding: 6px 14px; font-size: 12px; font-weight: 500; color: #6B7280;
+    cursor: pointer; border-radius: 6px; transition: all 0.15s;
+  }
+  .period-tab.active { background: #FFFFFF; color: #1A56DB; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+  .topbar-right { display: flex; align-items: center; gap: 16px; }
+  .filter-dropdown {
+    padding: 6px 12px; font-size: 12px; border: 1px solid #D1D5DB; border-radius: 6px;
+    background: #FFFFFF; color: #374151; cursor: pointer;
+  }
+  .user-badge {
+    display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+    background: #F3F4F6; border-radius: 6px; font-size: 12px;
+  }
+  .user-avatar { width: 28px; height: 28px; border-radius: 50%; background: #1A56DB; color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; }
+
+  /* MAIN */
+  .main { margin-left: 200px; padding: 80px 24px 24px; min-height: 100vh; }
+
+  /* ALERT STRIP */
+  .alert-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .alert-card {
+    background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px;
+    padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+  }
+  .alert-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .alert-warning .alert-icon { background: #FEF3C7; color: #D97706; }
+  .alert-danger .alert-icon { background: #FEE2E2; color: #DC2626; }
+  .alert-info .alert-icon { background: #DBEAFE; color: #1A56DB; }
+  .alert-text { flex: 1; }
+  .alert-title { font-size: 12px; font-weight: 600; color: #111827; }
+  .alert-desc { font-size: 11px; color: #6B7280; margin-top: 2px; }
+
+  /* KPI CARDS */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+  .kpi-card {
+    background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px;
+    padding: 16px; position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .kpi-card.blue::before { background: #1A56DB; }
+  .kpi-card.green::before { background: #0D9E6A; }
+  .kpi-card.orange::before { background: #D97706; }
+  .kpi-card.red::before { background: #DC2626; }
+  .kpi-card.purple::before { background: #7C3AED; }
+  .kpi-label { font-size: 11px; font-weight: 600; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-value { font-size: 24px; font-weight: 700; color: #111827; margin-top: 6px; }
+  .kpi-sub { font-size: 11px; color: #9CA3AF; margin-top: 2px; }
+  .kpi-delta { font-size: 11px; font-weight: 600; margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; }
+  .delta-up { background: #D1FAE5; color: #059669; }
+  .delta-down { background: #FEE2E2; color: #DC2626; }
+
+  /* PANELS */
+  .panel-row { display: grid; gap: 14px; margin-bottom: 14px; }
+  .panel-row.cols-2 { grid-template-columns: 2fr 1fr; }
+  .panel-row.cols-1-1 { grid-template-columns: 1fr 1fr; }
+  .panel-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .panel {
+    background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px;
+    padding: 18px;
+  }
+  .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .panel-title { font-size: 14px; font-weight: 600; color: #111827; }
+  .panel-subtitle { font-size: 11px; color: #6B7280; margin-top: 2px; }
+  .panel-action { font-size: 11px; color: #1A56DB; cursor: pointer; }
+
+  /* CHART CONTAINER */
+  .chart-container { position: relative; height: 260px; }
+  .chart-container.tall { height: 320px; }
+  .chart-container.short { height: 200px; }
+
+  /* CUSTOM LEGENDS */
+  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #F0F2F5; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #4B5563; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* TABLES */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    text-align: left; padding: 10px 8px; font-size: 11px; font-weight: 600;
+    color: #6B7280; text-transform: uppercase; letter-spacing: 0.4px;
+    border-bottom: 2px solid #E5E7EB;
+  }
+  .data-table td {
+    padding: 10px 8px; font-size: 12px; color: #1F2937;
+    border-bottom: 1px solid #F0F2F5;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover { background: #F9FAFB; }
+  .badge { padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+  .badge-green { background: #D1FAE5; color: #059669; }
+  .badge-orange { background: #FEF3C7; color: #D97706; }
+  .badge-red { background: #FEE2E2; color: #DC2626; }
+  .badge-blue { background: #DBEAFE; color: #1A56DB; }
+  .progress-cell { display: flex; align-items: center; gap: 8px; }
+  .progress-bar { flex: 1; height: 6px; background: #F3F4F6; border-radius: 3px; overflow: hidden; min-width: 60px; }
+  .progress-fill { height: 100%; border-radius: 3px; }
+  .progress-text { font-size: 11px; font-weight: 600; color: #374151; min-width: 36px; text-align: right; }
+
+  /* AGEING BUCKETS */
+  .ageing-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .ageing-bucket { padding: 12px; border-radius: 8px; border: 1px solid #E5E7EB; }
+  .ageing-bucket.b1 { background: #F0FDF4; border-color: #BBF7D0; }
+  .ageing-bucket.b2 { background: #FEFCE8; border-color: #FDE68A; }
+  .ageing-bucket.b3 { background: #FFF7ED; border-color: #FED7AA; }
+  .ageing-bucket.b4 { background: #FEF2F2; border-color: #FECACA; }
+  .ageing-label { font-size: 10px; font-weight: 600; color: #6B7280; text-transform: uppercase; }
+  .ageing-units { font-size: 22px; font-weight: 700; color: #111827; margin-top: 4px; }
+  .ageing-value { font-size: 11px; color: #6B7280; margin-top: 2px; }
+
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .panel-row.cols-2, .panel-row.cols-1-1, .panel-row.cols-3 { grid-template-columns: 1fr; }
+    .alert-strip { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo">Auto FBP</div>
+    <div class="sub">Dealership Performance</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Overview</div>
+    <div class="nav-item active"><span class="nav-icon">📊</span>Performance</div>
+    <div class="nav-item"><span class="nav-icon">🚗</span>Vehicle Sales</div>
+    <div class="nav-item"><span class="nav-icon">📦</span>Stock & Ageing</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Financial</div>
+    <div class="nav-item"><span class="nav-icon">💰</span>Gross Margin</div>
+    <div class="nav-item"><span class="nav-icon">📈</span>Variance Analysis</div>
+    <div class="nav-item"><span class="nav-icon">🔧</span>Parts & Service</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Operations</div>
+    <div class="nav-item"><span class="nav-icon">🏢</span>Branch Network</div>
+    <div class="nav-item"><span class="nav-icon">📋</span>F&I Performance</div>
+  </div>
+  <div class="sidebar-footer">
+    Built by <strong>CA Darshan Majithia</strong><br>
+    <a href="https://darshanmajithia.github.io" target="_blank">darshanmajithia.github.io</a>
+  </div>
+</aside>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="page-title">Dealership Performance Overview</div>
+    <div class="period-tabs">
+      <div class="period-tab" data-period="WTD">WTD</div>
+      <div class="period-tab active" data-period="MTD">MTD</div>
+      <div class="period-tab" data-period="QTD">QTD</div>
+      <div class="period-tab" data-period="YTD">YTD</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <select class="filter-dropdown" id="branchFilter">
+      <option value="all">All Branches</option>
+      <option value="dxb">Dubai – Sheikh Zayed</option>
+      <option value="dxb2">Dubai – Deira</option>
+      <option value="auh">Abu Dhabi – Corniche</option>
+      <option value="shj">Sharjah – Industrial</option>
+      <option value="rak">Ras Al Khaimah</option>
+    </select>
+    <select class="filter-dropdown" id="segmentFilter">
+      <option value="all">All Segments</option>
+      <option value="luxury">Luxury</option>
+      <option value="suv">SUV</option>
+      <option value="sedan">Sedan</option>
+      <option value="commercial">Commercial</option>
+    </select>
+    <div class="user-badge">
+      <div class="user-avatar">DM</div>
+      <span>CA Darshan</span>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ALERT STRIP -->
+  <div class="alert-strip">
+    <div class="alert-card alert-warning">
+      <div class="alert-icon">⚠</div>
+      <div class="alert-text">
+        <div class="alert-title">Stock Ageing Risk</div>
+        <div class="alert-desc">42 units &gt; 90 days — AED 11.2M tied up at Sharjah branch</div>
+      </div>
+    </div>
+    <div class="alert-card alert-danger">
+      <div class="alert-icon">↓</div>
+      <div class="alert-text">
+        <div class="alert-title">Sedan GPU Below Target</div>
+        <div class="alert-desc">Sedan gross-per-unit at AED 8,420 vs budget AED 12,000 (-30%)</div>
+      </div>
+    </div>
+    <div class="alert-card alert-info">
+      <div class="alert-icon">i</div>
+      <div class="alert-text">
+        <div class="alert-title">F&I Attach Rate Up</div>
+        <div class="alert-desc">Insurance attach rate 71% vs 64% LM — extension finance driving uplift</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpi-grid">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Total Revenue (MTD)</div>
+      <div class="kpi-value">AED 187.4M</div>
+      <div class="kpi-sub">vs Budget AED 195.0M</div>
+      <span class="kpi-delta delta-down">▼ -3.9% vs Budget</span>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Vehicles Delivered</div>
+      <div class="kpi-value">412</div>
+      <div class="kpi-sub">vs Budget 440 units</div>
+      <span class="kpi-delta delta-down">▼ -6.4% vs Budget</span>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Avg Gross-Per-Unit</div>
+      <div class="kpi-value">AED 14,820</div>
+      <div class="kpi-sub">Blended across segments</div>
+      <span class="kpi-delta delta-up">▲ +4.1% vs LM</span>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">F&I Penetration</div>
+      <div class="kpi-value">68.4%</div>
+      <div class="kpi-sub">Finance + Insurance attach</div>
+      <span class="kpi-delta delta-up">▲ +2.8 pts vs LM</span>
+    </div>
+  </div>
+
+  <!-- KPI ROW 2 (operational) -->
+  <div class="kpi-grid">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Days in Stock (Avg)</div>
+      <div class="kpi-value">47 days</div>
+      <div class="kpi-sub">Target: ≤ 45 days</div>
+      <span class="kpi-delta delta-down">▼ +2 days vs target</span>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Parts & Service Rev</div>
+      <div class="kpi-value">AED 31.6M</div>
+      <div class="kpi-sub">16.9% of dealership rev</div>
+      <span class="kpi-delta delta-up">▲ +8.2% vs LM</span>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Showroom Conversion</div>
+      <div class="kpi-value">18.7%</div>
+      <div class="kpi-sub">Footfall → Delivery</div>
+      <span class="kpi-delta delta-up">▲ +1.4 pts vs LM</span>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Stock Value at Risk</div>
+      <div class="kpi-value">AED 18.6M</div>
+      <div class="kpi-sub">Units &gt; 60 days</div>
+      <span class="kpi-delta delta-down">▼ +AED 2.1M vs LM</span>
+    </div>
+  </div>
+
+  <!-- ROW 1: Sales Trend + Segment Mix -->
+  <div class="panel-row cols-2">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Vehicle Sales Trend — Units & Revenue</div>
+          <div class="panel-subtitle">Daily delivery volume vs revenue, last 30 days</div>
+        </div>
+        <span class="panel-action">View detail →</span>
+      </div>
+      <div class="chart-container"><canvas id="salesTrendChart"></canvas></div>
+      <div class="legend-row" id="salesTrendLegend"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Sales Mix by Segment</div>
+          <div class="panel-subtitle">MTD revenue contribution</div>
+        </div>
+      </div>
+      <div class="chart-container"><canvas id="segmentMixChart"></canvas></div>
+      <div class="legend-row" id="segmentMixLegend"></div>
+    </div>
+  </div>
+
+  <!-- ROW 2: GPU by Segment + Stock Ageing -->
+  <div class="panel-row cols-1-1">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Gross-Per-Unit by Segment — Actual vs Budget</div>
+          <div class="panel-subtitle">AED per unit, MTD</div>
+        </div>
+      </div>
+      <div class="chart-container"><canvas id="gpuChart"></canvas></div>
+      <div class="legend-row" id="gpuLegend"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Stock Ageing — Days in Inventory</div>
+          <div class="panel-subtitle">Total stock: 1,847 units / AED 412M</div>
+        </div>
+      </div>
+      <div class="ageing-grid" style="margin-top: 8px;">
+        <div class="ageing-bucket b1">
+          <div class="ageing-label">0 – 30 days</div>
+          <div class="ageing-units">1,124</div>
+          <div class="ageing-value">AED 248M</div>
+        </div>
+        <div class="ageing-bucket b2">
+          <div class="ageing-label">31 – 60 days</div>
+          <div class="ageing-units">498</div>
+          <div class="ageing-value">AED 109M</div>
+        </div>
+        <div class="ageing-bucket b3">
+          <div class="ageing-label">61 – 90 days</div>
+          <div class="ageing-units">183</div>
+          <div class="ageing-value">AED 44M</div>
+        </div>
+        <div class="ageing-bucket b4">
+          <div class="ageing-label">90+ days</div>
+          <div class="ageing-units">42</div>
+          <div class="ageing-value">AED 11.2M</div>
+        </div>
+      </div>
+      <div class="chart-container short" style="margin-top: 12px;"><canvas id="ageingChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Branch Performance Table + F&I Funnel -->
+  <div class="panel-row cols-2">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Branch Performance — Budget vs Actual</div>
+          <div class="panel-subtitle">MTD, sorted by revenue</div>
+        </div>
+        <span class="panel-action">Export CSV</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Branch</th>
+            <th>Units</th>
+            <th>Revenue (AED M)</th>
+            <th>Avg GPU</th>
+            <th>Budget Achievement</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Dubai – Sheikh Zayed</strong></td>
+            <td>112</td>
+            <td>54.8</td>
+            <td>AED 17,420</td>
+            <td>
+              <div class="progress-cell">
+                <div class="progress-bar"><div class="progress-fill" style="width: 102%; background: #0D9E6A;"></div></div>
+                <div class="progress-text">102%</div>
+              </div>
+            </td>
+            <td><span class="badge badge-green">On Track</span></td>
+          </tr>
+          <tr>
+            <td><strong>Abu Dhabi – Corniche</strong></td>
+            <td>89</td>
+            <td>43.1</td>
+            <td>AED 16,180</td>
+            <td>
+              <div class="progress-cell">
+                <div class="progress-bar"><div class="progress-fill" style="width: 96%; background: #1A56DB;"></div></div>
+                <div class="progress-text">96%</div>
+              </div>
+            </td>
+            <td><span class="badge badge-blue">Near Target</span></td>
+          </tr>
+          <tr>
+            <td><strong>Dubai – Deira</strong></td>
+            <td>78</td>
+            <td>34.7</td>
+            <td>AED 13,910</td>
+            <td>
+              <div class="progress-cell">
+                <div class="progress-bar"><div class="progress-fill" style="width: 91%; background: #1A56DB;"></div></div>
+                <div class="progress-text">91%</div>
+              </div>
+            </td>
+            <td><span class="badge badge-blue">Near Target</span></td>
+          </tr>
+          <tr>
+            <td><strong>Sharjah – Industrial</strong></td>
+            <td>84</td>
+            <td>38.2</td>
+            <td>AED 11,640</td>
+            <td>
+              <div class="progress-cell">
+                <div class="progress-bar"><div class="progress-fill" style="width: 84%; background: #D97706;"></div></div>
+                <div class="progress-text">84%</div>
+              </div>
+            </td>
+            <td><span class="badge badge-orange">At Risk</span></td>
+          </tr>
+          <tr>
+            <td><strong>Ras Al Khaimah</strong></td>
+            <td>49</td>
+            <td>16.6</td>
+            <td>AED 9,820</td>
+            <td>
+              <div class="progress-cell">
+                <div class="progress-bar"><div class="progress-fill" style="width: 71%; background: #DC2626;"></div></div>
+                <div class="progress-text">71%</div>
+              </div>
+            </td>
+            <td><span class="badge badge-red">Below Target</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Showroom-to-Delivery Funnel</div>
+          <div class="panel-subtitle">MTD conversion path</div>
+        </div>
+      </div>
+      <div class="chart-container tall"><canvas id="funnelChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 4: Top Models + Variance Bridge -->
+  <div class="panel-row cols-1-1">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Top 8 Models — MTD Performance</div>
+          <div class="panel-subtitle">Units delivered & GPU contribution</div>
+        </div>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Segment</th>
+            <th>Units</th>
+            <th>GPU (AED)</th>
+            <th>Days in Stock</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Land Cruiser 300</td><td><span class="badge badge-blue">SUV</span></td><td>62</td><td>22,400</td><td>31</td></tr>
+          <tr><td>BMW X5</td><td><span class="badge badge-blue">Luxury SUV</span></td><td>38</td><td>26,800</td><td>42</td></tr>
+          <tr><td>Toyota Camry</td><td><span class="badge badge-blue">Sedan</span></td><td>54</td><td>9,200</td><td>38</td></tr>
+          <tr><td>Nissan Patrol</td><td><span class="badge badge-blue">SUV</span></td><td>41</td><td>19,600</td><td>29</td></tr>
+          <tr><td>Mercedes GLE</td><td><span class="badge badge-blue">Luxury SUV</span></td><td>27</td><td>28,200</td><td>51</td></tr>
+          <tr><td>Toyota Hilux</td><td><span class="badge badge-blue">Commercial</span></td><td>49</td><td>11,800</td><td>34</td></tr>
+          <tr><td>Lexus RX</td><td><span class="badge badge-blue">Luxury SUV</span></td><td>22</td><td>24,100</td><td>56</td></tr>
+          <tr><td>Hyundai Tucson</td><td><span class="badge badge-blue">SUV</span></td><td>33</td><td>7,400</td><td>62</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Revenue Variance Bridge — Budget to Actual</div>
+          <div class="panel-subtitle">AED M, MTD decomposition</div>
+        </div>
+      </div>
+      <div class="chart-container tall"><canvas id="bridgeChart"></canvas></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ============== CHART CONFIGS ==============
+Chart.defaults.font.family = "'Segoe UI', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#6B7280';
+Chart.defaults.plugins.legend.display = false;
+
+const palette = {
+  blue: '#1A56DB', green: '#0D9E6A', orange: '#D97706',
+  red: '#DC2626', purple: '#7C3AED', grey: '#9CA3AF',
+  blueLight: 'rgba(26, 86, 219, 0.1)', greenLight: 'rgba(13, 158, 106, 0.1)'
+};
+
+function buildLegend(id, items) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = items.map(i =>
+    `<div class="legend-item"><div class="legend-dot" style="background:${i.color}"></div>${i.label}</div>`
+  ).join('');
+}
+
+// ===== Sales Trend =====
+const days = Array.from({length: 30}, (_, i) => `D${i+1}`);
+const dailyUnits = [12,14,11,15,18,8,5,16,17,14,19,22,11,7,18,20,16,14,15,12,9,17,19,18,21,15,11,16,18,14];
+const dailyRevenue = dailyUnits.map(u => +(u * (4.2 + Math.random() * 0.6)).toFixed(1));
+
+new Chart(document.getElementById('salesTrendChart'), {
+  type: 'bar',
+  data: {
+    labels: days,
+    datasets: [
+      { type: 'bar', label: 'Units', data: dailyUnits, backgroundColor: palette.blue, borderRadius: 3, yAxisID: 'y1' },
+      { type: 'line', label: 'Revenue (AED M)', data: dailyRevenue, borderColor: palette.green, backgroundColor: palette.greenLight, tension: 0.35, fill: true, pointRadius: 0, borderWidth: 2, yAxisID: 'y2' }
+    ]
+  },
+  options: {
+    maintainAspectRatio: false,
+    interaction: { intersect: false, mode: 'index' },
+    scales: {
+      x: { grid: { display: false } },
+      y1: { position: 'left', grid: { color: '#F3F4F6' }, title: { display: true, text: 'Units', color: '#6B7280' } },
+      y2: { position: 'right', grid: { display: false }, title: { display: true, text: 'AED M', color: '#6B7280' } }
+    }
+  }
+});
+buildLegend('salesTrendLegend', [
+  { color: palette.blue, label: 'Units Delivered' },
+  { color: palette.green, label: 'Revenue (AED M)' }
+]);
+
+// ===== Segment Mix =====
+new Chart(document.getElementById('segmentMixChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Luxury SUV', 'SUV', 'Sedan', 'Commercial', 'Luxury Sedan'],
+    datasets: [{
+      data: [38.2, 31.5, 14.8, 9.6, 5.9],
+      backgroundColor: [palette.blue, palette.green, palette.orange, palette.purple, palette.red],
+      borderWidth: 2, borderColor: '#FFFFFF'
+    }]
+  },
+  options: {
+    maintainAspectRatio: false,
+    cutout: '62%',
+    plugins: {
+      tooltip: { callbacks: { label: c => `${c.label}: ${c.parsed}%` } }
+    }
+  }
+});
+buildLegend('segmentMixLegend', [
+  { color: palette.blue, label: 'Luxury SUV 38%' },
+  { color: palette.green, label: 'SUV 32%' },
+  { color: palette.orange, label: 'Sedan 15%' },
+  { color: palette.purple, label: 'Commercial 10%' },
+  { color: palette.red, label: 'Luxury Sedan 6%' }
+]);
+
+// ===== GPU Actual vs Budget =====
+new Chart(document.getElementById('gpuChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Luxury SUV', 'Luxury Sedan', 'SUV', 'Commercial', 'Sedan'],
+    datasets: [
+      { label: 'Actual', data: [26200, 21800, 19400, 11200, 8420], backgroundColor: palette.blue, borderRadius: 4 },
+      { label: 'Budget', data: [25000, 20500, 18000, 10500, 12000], backgroundColor: palette.grey, borderRadius: 4 }
+    ]
+  },
+  options: {
+    maintainAspectRatio: false,
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: '#F3F4F6' }, ticks: { callback: v => 'AED ' + (v/1000) + 'k' } }
+    }
+  }
+});
+buildLegend('gpuLegend', [
+  { color: palette.blue, label: 'Actual GPU' },
+  { color: palette.grey, label: 'Budget GPU' }
+]);
+
+// ===== Ageing Distribution =====
+new Chart(document.getElementById('ageingChart'), {
+  type: 'bar',
+  data: {
+    labels: ['0-30', '31-60', '61-90', '90+'],
+    datasets: [{
+      label: 'Stock Value (AED M)',
+      data: [248, 109, 44, 11.2],
+      backgroundColor: [palette.green, palette.orange, '#F59E0B', palette.red],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    scales: {
+      x: { grid: { color: '#F3F4F6' }, ticks: { callback: v => 'AED ' + v + 'M' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// ===== Funnel =====
+new Chart(document.getElementById('funnelChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Footfalls', 'Test Drives', 'Quotations', 'Bookings', 'Deliveries'],
+    datasets: [{
+      data: [2204, 1320, 842, 518, 412],
+      backgroundColor: [palette.blue, '#3B82F6', '#60A5FA', '#93C5FD', palette.green],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: {
+      tooltip: {
+        callbacks: {
+          afterLabel: c => {
+            const d = c.dataset.data;
+            if (c.dataIndex > 0) {
+              const conv = (d[c.dataIndex] / d[c.dataIndex - 1] * 100).toFixed(1);
+              return `Conversion from prior: ${conv}%`;
+            }
+          }
+        }
+      }
+    },
+    scales: {
+      x: { grid: { color: '#F3F4F6' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// ===== Variance Bridge (waterfall) =====
+const bridgeLabels = ['Budget', 'Volume', 'Mix', 'Price', 'Discount', 'Actual'];
+// Values: 195 → -8.4 (vol) → +4.2 (mix) → -1.8 (price) → -1.6 (discount) → 187.4
+const bridgeRaw = [195.0, -8.4, 4.2, -1.8, -1.6, 187.4];
+// For waterfall, we need start values and bar heights
+const cumulative = [0]; // running total before each bar
+let running = 0;
+for (let i = 0; i < bridgeRaw.length; i++) {
+  if (i === 0) { running = bridgeRaw[i]; cumulative.push(running); }
+  else if (i === bridgeRaw.length - 1) { cumulative.push(0); }
+  else { cumulative.push(running); running += bridgeRaw[i]; }
+}
+
+const bridgeBase = [0, 186.6, 190.8, 189.0, 187.4, 0];
+const bridgeBars = [195.0, 8.4, 4.2, 1.8, 1.6, 187.4];
+const bridgeColors = [palette.grey, palette.red, palette.green, palette.red, palette.red, palette.blue];
+
+new Chart(document.getElementById('bridgeChart'), {
+  type: 'bar',
+  data: {
+    labels: bridgeLabels,
+    datasets: [
+      { label: 'base', data: bridgeBase, backgroundColor: 'transparent', stack: 's' },
+      { label: 'bar', data: bridgeBars, backgroundColor: bridgeColors, stack: 's', borderRadius: 4 }
+    ]
+  },
+  options: {
+    maintainAspectRatio: false,
+    plugins: {
+      tooltip: {
+        callbacks: {
+          label: c => {
+            if (c.datasetIndex === 0) return null;
+            const i = c.dataIndex;
+            const labels = ['Budget: AED 195.0M', 'Volume impact: -AED 8.4M', 'Mix impact: +AED 4.2M', 'Price impact: -AED 1.8M', 'Discount: -AED 1.6M', 'Actual: AED 187.4M'];
+            return labels[i];
+          }
+        },
+        filter: t => t.datasetIndex === 1
+      }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: '#F3F4F6' }, ticks: { callback: v => 'AED ' + v + 'M' } }
+    }
+  }
+});
+
+// ===== Period Tab Toggle =====
+document.querySelectorAll('.period-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.period-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+</script>
+
+</body>
+</html>
